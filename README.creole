@@ -123,7 +123,8 @@ The [[https://github.com/jedie/pathlib_revised/blob/master/pathlib_revised/dir_e
 | //instance//**.is_symlink    | bool 
 | //instance//**.is_file       | bool 
 | //instance//**.is_dir        | bool 
-| //instance//**.stat          | bool
+| //instance//**.stat          | Result of stat(), or **None** if metadata is unavailable.
+| //instance//**.stat_error    | The **OSError** reported via **onerror** if stat() failed, otherwise **None**.
 
 
 

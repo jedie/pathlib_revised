@@ -40,6 +40,39 @@ def test_normal_file(tmp_path):
     assert dir_entry_path.different_path is False
     assert dir_entry_path.resolved_path == Path2(Path2(p, f).extended_path)
     assert dir_entry_path.resolve_error is None
+    assert dir_entry_path.stat_error is None
+    assert dir_entry_path.stat.st_size == 0
+    assert dir_entry_path.is_file is True
+
+
+def test_removed_after_scandir(tmp_path):
+    path = tmp_path / "temporary.txt"
+    path.touch()
+    with os.scandir(str(tmp_path)) as entries:
+        entry = next(entries)
+    path.unlink()
+    errors = []
+
+    info = DirEntryPath(entry, onerror=errors.append)
+
+    assert info.stat is None
+    assert isinstance(info.stat_error, FileNotFoundError)
+    assert not info.is_file and not info.is_dir
+    assert any("temporary.txt" in message for message in errors)
+    assert "stat.size......: None" in info.pformat()
+
+
+@pytest.mark.skipif(IS_NT, reason="creating symlinks may require privileges on Windows")
+def test_dangling_symlink(tmp_path):
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path / "missing")
+
+    info = DirEntryPath(str(link), onerror=lambda message: None)
+
+    assert info.is_symlink
+    assert not info.is_file and not info.is_dir
+    assert isinstance(info.stat_error, FileNotFoundError)
+    assert "stat.size......: None" in info.pformat()
 
 
 @pytest.mark.skipif(not IS_NT, reason='test requires a Windows-compatible system')

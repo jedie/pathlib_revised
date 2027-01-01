@@ -7,6 +7,8 @@
     :license: GNU GPL v3 or above, see LICENSE for more details.
 """
 
+import stat
+
 # pathlib_revised
 from pathlib_revised.pathlib import Path2
 
@@ -46,10 +48,19 @@ class DirEntryPath:
         self.path_instance = Path2(path)
         self.path = str(self.path_instance)
 
-        self.is_symlink = self.path_instance.is_symlink()
-        self.is_file = self.path_instance.is_file()
-        self.is_dir = self.path_instance.is_dir()
-        self.stat = self.path_instance.stat()
+        self.is_symlink = False
+        try:
+            self.is_symlink = self.path_instance.is_symlink()
+            self.stat = self.path_instance.stat()
+        except OSError as err:
+            onerror("Stat %r error: %s" % (self.path, err))
+            self.stat = None
+            self.stat_error = err
+            self.is_file = self.is_dir = False
+        else:
+            self.stat_error = None
+            self.is_file = stat.S_ISREG(self.stat.st_mode)
+            self.is_dir = stat.S_ISDIR(self.stat.st_mode)
 
         try:
             self.resolved_path = self.path_instance.resolve()
@@ -79,7 +90,7 @@ class DirEntryPath:
             "is symlink.....: %r" % self.is_symlink,
             "is file........: %r" % self.is_file,
             "is dir.........: %r" % self.is_dir,
-            "stat.size......: %r" % self.stat.st_size,
+            "stat.size......: %r" % (self.stat.st_size if self.stat is not None else None),
         ))
 
     def __str__(self):
